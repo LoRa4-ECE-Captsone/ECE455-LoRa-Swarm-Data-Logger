@@ -25,8 +25,10 @@ SondeModule *sondeModule;
 
 static constexpr int32_t BRUSH_DELAY_MS = 2000;    // Y4000 answers ~1 s after power-up
 static constexpr int32_t STABILIZE_MS = 50 * 1000; // EnviroDIY ModularSensors Y4000 stabilisation time
+#if !SENSOR_TEST_MODE
 static_assert((int32_t)SENSOR_WARMUP_SECS * 1000 >= BRUSH_DELAY_MS + STABILIZE_MS,
               "SENSOR_WARMUP_SECS is shorter than the Y4000 needs to stabilise after its brush");
+#endif
 static constexpr uint32_t REPLY_TIMEOUT_MS = 1000;
 static constexpr int32_t REPLY_POLL_MS = 50;
 static constexpr int32_t RETRY_GAP_MS = 500;

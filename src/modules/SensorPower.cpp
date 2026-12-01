@@ -32,6 +32,14 @@ void SensorPower::setPower(bool on)
 {
 #if SENSOR_POWER_PIN >= 0
     digitalWrite(SENSOR_POWER_PIN, on ? SENSOR_POWER_ON_LEVEL : !SENSOR_POWER_ON_LEVEL);
+#if defined(ARCH_NRF52) && SENSOR_POWER_PIN < 32
+    // Connect the input buffer so the log shows the real pad level, not just what was written.
+    NRF_P0->PIN_CNF[SENSOR_POWER_PIN] &= ~GPIO_PIN_CNF_INPUT_Msk;
+    delayMicroseconds(50);
+    LOG_INFO("Sensors: pin %d dir=%s written=%lu pad reads=%lu", SENSOR_POWER_PIN,
+             (NRF_P0->DIR >> SENSOR_POWER_PIN) & 1 ? "out" : "in", (NRF_P0->OUT >> SENSOR_POWER_PIN) & 1UL,
+             (NRF_P0->IN >> SENSOR_POWER_PIN) & 1UL);
+#endif
 #endif
 #ifdef HAS_SONDE
     if (sondeModule)
@@ -56,8 +64,8 @@ int32_t SensorPower::runOnce()
         pinMode(SENSOR_POWER_PIN, OUTPUT);
 #endif
         setPower(false);
-        LOG_INFO("Sensors: supply on pin %d, on for %us every %us, read %us after power-on", SENSOR_POWER_PIN, SENSOR_ON_SECS,
-                 SENSOR_CYCLE_SECS, SENSOR_WARMUP_SECS);
+        LOG_INFO("Sensors: supply on pin %d, on for %us every %us, read %us after power-on%s", SENSOR_POWER_PIN, SENSOR_ON_SECS,
+                 SENSOR_CYCLE_SECS, SENSOR_WARMUP_SECS, SENSOR_TEST_MODE ? " (TEST MODE, readings may be cut off)" : "");
         step = Step::PowerOn;
         return FIRST_WINDOW_DELAY_MS;
 
