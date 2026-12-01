@@ -12,3 +12,8 @@ static const uint8_t TEMP_STRING_ROMS[][8] = {
     {0x28, 0x95, 0x03, 0xDE, 0x00, 0x00, 0x00, 0x1E}, // 5
 };
 static constexpr uint8_t TEMP_STRING_COUNT = sizeof(TEMP_STRING_ROMS) / sizeof(TEMP_STRING_ROMS[0]);
+
+// Per-probe correction in degC, added to each reading (same order as above). Measured with all probes in one bath.
+static const float TEMP_STRING_OFFSETS_C[] = {0.0f, -10.0f, 0.0f, 0.0f, 0.0f};
+static_assert(sizeof(TEMP_STRING_OFFSETS_C) / sizeof(TEMP_STRING_OFFSETS_C[0]) == TEMP_STRING_COUNT,
+              "One offset per probe in TEMP_STRING_ROMS");

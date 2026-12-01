@@ -162,8 +162,10 @@ int32_t TempStringModule::runOnce()
 
     case Step::Read:
         temps[index] = readProbe(TEMP_STRING_ROMS[index]);
-        if (!isnan(temps[index]))
+        if (!isnan(temps[index])) {
+            temps[index] += TEMP_STRING_OFFSETS_C[index];
             valid++;
+        }
         if (++index < TEMP_STRING_COUNT)
             return STEP_MS;
         step = Step::Report;
