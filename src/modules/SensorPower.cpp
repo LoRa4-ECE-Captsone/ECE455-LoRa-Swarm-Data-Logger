@@ -65,7 +65,7 @@ int32_t SensorPower::runOnce()
 #endif
         setPower(false);
         LOG_INFO("Sensors: supply on pin %d, on for %us every %us, read %us after power-on%s", SENSOR_POWER_PIN, SENSOR_ON_SECS,
-                 SENSOR_CYCLE_SECS, SENSOR_WARMUP_SECS, SENSOR_TEST_MODE ? " (TEST MODE, readings may be cut off)" : "");
+                 SENSOR_CYCLE_SECS, SENSOR_WARMUP_SECS, SENSOR_TEST_MODE ? " (TEST MODE)" : "");
         step = Step::PowerOn;
         return FIRST_WINDOW_DELAY_MS;
 

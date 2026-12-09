@@ -16,10 +16,10 @@
 #define SENSOR_TEST_MODE 0
 #endif
 #if SENSOR_TEST_MODE
-// Test mode: 5 s on, 5 s off, read 2 s after power-on. For checking the power switch; too short for real readings.
-#define SENSOR_CYCLE_SECS 10
-#define SENSOR_ON_SECS 5
-#define SENSOR_WARMUP_SECS 2
+// Test mode: 3 min on, 1 min off, read 2 min after power-on. Same warm-up and readings as regular mode, shorter off time.
+#define SENSOR_CYCLE_SECS (4 * 60)
+#define SENSOR_ON_SECS (3 * 60)
+#define SENSOR_WARMUP_SECS (2 * 60)
 #else
 // Regular mode: 3 min on, 27 min off, read 2 min after power-on so the Y4000 and weather station have stabilised.
 #define SENSOR_CYCLE_SECS (30 * 60)
@@ -28,10 +28,8 @@
 #endif
 static_assert(SENSOR_ON_SECS < SENSOR_CYCLE_SECS, "The sensor power window must be shorter than the cycle");
 static_assert(SENSOR_WARMUP_SECS < SENSOR_ON_SECS, "The sensors must be read before the power window ends");
-#if !SENSOR_TEST_MODE
 // Worst case the sonde + weather station reads (all retries timing out) take about 40 s after warm-up.
 static_assert(SENSOR_ON_SECS - SENSOR_WARMUP_SECS >= 45, "Leave at least 45 s of power after warm-up for the readings");
-#endif
 #ifndef SONDE_SIMULATE
 #define SONDE_SIMULATE 0
 #endif
