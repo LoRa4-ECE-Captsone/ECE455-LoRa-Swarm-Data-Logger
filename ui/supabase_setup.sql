@@ -30,3 +30,106 @@ create index if not exists temp_string_timestamp on public.temp_string (timestam
 alter table public.temp_string enable row level security;
 drop policy if exists "dashboard reads temp_string" on public.temp_string;
 create policy "dashboard reads temp_string" on public.temp_string for select to anon, authenticated using (true);
+
+--SONDE QUERY
+
+CREATE TABLE IF NOT EXISTS public.measurements (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    node_id BIGINT NOT NULL,
+    seq INTEGER,
+    simulated BOOLEAN NOT NULL DEFAULT FALSE,
+
+    water_temp DOUBLE PRECISION,
+    ph DOUBLE PRECISION,
+    conductivity DOUBLE PRECISION,
+    dissolved_oxygen DOUBLE PRECISION,
+    turbidity DOUBLE PRECISION,
+    orp DOUBLE PRECISION,
+    chlorophyll DOUBLE PRECISION,
+    bga DOUBLE PRECISION,
+
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+    sonde_status INTEGER,
+    error TEXT,
+
+    packet_id BIGINT,
+    received_at TIMESTAMPTZ,
+    rx_snr REAL,
+    rx_rssi INTEGER,
+    hops INTEGER,
+    relay_node BIGINT,
+    gateway_id BIGINT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS measurements_packet
+ON public.measurements (packet_id);
+
+CREATE INDEX IF NOT EXISTS measurements_timestamp_idx
+ON public.measurements (timestamp DESC);
+
+CREATE INDEX IF NOT EXISTS measurements_node_idx
+ON public.measurements (node_id);
+
+ALTER TABLE public.measurements ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT ON public.measurements TO anon, authenticated;
+
+DROP POLICY IF EXISTS "dashboard reads measurements"
+ON public.measurements;
+
+CREATE POLICY "dashboard reads measurements"
+ON public.measurements
+FOR SELECT TO anon, authenticated
+USING (true);
+
+WEATHER STATION QUERY
+
+CREATE TABLE IF NOT EXISTS public.weather (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    timestamp TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    node_id BIGINT NOT NULL,
+    seq INTEGER,
+    simulated BOOLEAN NOT NULL DEFAULT FALSE,
+
+    wind_speed DOUBLE PRECISION,
+    wind_dir DOUBLE PRECISION,
+    air_temp DOUBLE PRECISION,
+    humidity DOUBLE PRECISION,
+    pressure DOUBLE PRECISION,
+    lux DOUBLE PRECISION,
+    rain DOUBLE PRECISION,
+
+    latitude DOUBLE PRECISION,
+    longitude DOUBLE PRECISION,
+
+    packet_id BIGINT,
+    received_at TIMESTAMPTZ,
+    rx_snr REAL,
+    rx_rssi INTEGER,
+    hops INTEGER,
+    relay_node BIGINT,
+    gateway_id BIGINT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS weather_packet
+ON public.weather (packet_id);
+
+CREATE INDEX IF NOT EXISTS weather_timestamp
+ON public.weather (timestamp DESC);
+
+CREATE INDEX IF NOT EXISTS weather_node
+ON public.weather (node_id);
+
+ALTER TABLE public.weather ENABLE ROW LEVEL SECURITY;
+
+GRANT SELECT ON public.weather TO anon, authenticated;
+
+DROP POLICY IF EXISTS "dashboard reads weather"
+ON public.weather;
+
+CREATE POLICY "dashboard reads weather"
+ON public.weather
+FOR SELECT TO anon, authenticated
+USING (true);
