@@ -1,0 +1,117 @@
+* LoRa node solar charger: 10 W 12 V panel -> D1 -> LM2596 buck -> D2 -> F1 -> 6 V 10 Ah SLA
+* LTspice: File > Open (set file type to Netlists), then Run. Four simulated days, runs in seconds.
+*
+* Plot these (right-click the plot > Add Traces):
+*   V(pv) V(bat)            panel and battery voltage
+*   I(Vichg)                charge current through D2 and F1
+*   V(soc)                  battery state of charge, 0 to 1
+*   V(wh_in) V(wh_load)     running energy into the battery bus and out to the node, in Wh
+*   V(d)                    buck duty cycle, 1 = switch held on
+*
+* What it shows:
+*   Bulk charge: the battery is below the setpoint, so the LM2596 holds its switch on (d = 1).
+*   The panel is pulled down to about 8 V and the charge current equals the panel current
+*   (0.61 A x sun). The buck only works as a power converter once the battery reaches the
+*   setpoint; then d drops, the panel rises to about 21 V and the current tapers.
+*
+* The LM2596 is an AVERAGED model (no 150 kHz switching), which is what lets a multi-day run finish.
+* The battery is a simple state-of-charge model; treat the taper near full as approximate.
+* Things to change: GPK and TSUN for the weather, SOC0 for the starting charge, VSET for the trimpot.
+*   average summer day  GPK=0.60 TSUN=13 TRISE=5.5   (5.0 peak-sun-hours)
+*   clear summer day    GPK=0.90 TSUN=13 TRISE=5.5   (7.5)
+*   overcast            GPK=0.20 TSUN=13 TRISE=5.5   (1.7)
+*   late-autumn day     GPK=0.45 TSUN=9  TRISE=7.5   (2.6)
+
+.param GPK=0.60 TSUN=13 TRISE=5.5
+* GPK  = peak sun as a fraction of 1000 W/m2.  TSUN = hours of daylight.  TRISE = sunrise hour.
+*        0.60 x 13 h is about 5 peak-sun-hours: an average summer day in Madison.
+.param VSET=6.98 VSAT=0.95 VFC=0.40 KI=5
+* VSET = LM2596 output. 6.98 V here = trimpot set for 6.9 V at J2 with nothing connected
+*        (D2 drops about 0.08 V at the 0.2 mA the sense divider draws).
+.param QAH=10 SOC0=0.50
+.param PACT=2.8 ISLEEP=7m WAKE=180 PERIOD=1800
+* Node: 150 mA at 16 V through the MT3608 (85%) = 2.8 W at the battery, 3 min every 30 min.
+
+* ---------- sun ----------
+Bhr  hr 0 V=time/3600 - 24*floor(time/86400)
+Bg   g  0 V={GPK}*max(0, sin(3.14159265*(V(hr)-{TRISE})/{TSUN}))*u(V(hr)-{TRISE})*u({TRISE}+{TSUN}-V(hr))
+
+* ---------- ECO-WORTHY 10 W panel: Voc 22.41 V, Isc 0.61 A, Vmp 17.9 V, Imp 0.56 A ----------
+Bph  0 pvi I=0.6104*V(g)
+Dpv  pvi 0 DPV
+Rsh  pvi 0 2118
+Rs   pvi pv 1.41
+.model DPV D(Is=6.99e-8 N=54.3)
+
+* ---------- D1 blocking diode, panel-active LED ----------
+D1   pv vin D1N5818
+R1   vin led 2.2k
+D3   led 0 DLED
+Cin  vin cinx 100u
+Rcin cinx 0 0.1
+
+* ---------- LM2596 module, averaged ----------
+* Integrating error amp drives the duty cycle d between 0 and 1.
+Bctl 0 di I={KI}*({VSET}-V(out))
+Cdi  di 0 1
+Rdi  di 0 1G
+Dlo  dlo di DCL
+Vlo  dlo 0 -0.02
+Dhi  di dhi DCL
+Vhi  dhi 0 1.02
+Bd   d 0 V=min(1, max(0, V(di)))
+* Averaged switch node: switch on for d (drops VSAT), catch diode on for 1-d (drops VFC).
+Bsw  swa 0 V=V(d)*(V(vin)-{VSAT}) - (1-V(d))*{VFC}
+Dblk swa swb DIDEAL
+Vil  swb swc 0
+L1   swc lx 47u
+Rdcr lx out 0.12
+* Input current is the inductor current times d, plus 5 mA quiescent once the input is up.
+Bin  vin 0 I=V(d)*I(Vil) + 5m*min(1, max(0, V(vin)/4))
+Cout out coutx 100u
+Rco  coutx 0 0.1
+Rfb  out 0 1.9k
+
+* ---------- D2, fuse, battery sense divider ----------
+D2    out bf D1N5817
+Rf1   bf bf2 0.05
+Vichg bf2 bat 0
+R2    bat n1 10k
+R3    n1 sense 10k
+R4    sense 0 10k
+
+* ---------- Interstate SLA0955, 6 V 10 Ah ----------
+* Open-circuit voltage rises with state of charge. Charge acceptance falls off near full,
+* which is what makes the current taper once the charger reaches its voltage limit.
+Vibat bat bp 0
+Rb0   bp bq 0.04
+Bpol  bq br I=max(0, V(bq,br))*(1.004-V(soc))/0.08 + min(0, V(bq,br))/0.03
+Cpol  bq br 40
+Bocv  br 0  V=5.82 + 0.56*V(soc)
+Bsoc  0 soc I=(I(Vibat) - max(0, I(Vibat))*(1-min(1, max(0, (1-V(soc))/0.03))))/({QAH}*3600)
+Csoc  soc 0 1
+Rsoc  soc 0 1G
+
+* ---------- node load: constant power while awake, small sleep current ----------
+Vwake wake 0 PULSE(0 1 600 1 1 {WAKE} {PERIOD})
+Bload bat 0 I={PACT}*V(wake)/max(V(bat), 4) + {ISLEEP}
+
+* ---------- energy counters, read in Wh ----------
+Bwin  0 wh_in   I=V(bat)*I(Vichg)/3600
+Cwin  wh_in 0 1
+Rwin  wh_in 0 1G
+Bwld  0 wh_load I=V(bat)*({PACT}*V(wake)/max(V(bat), 4) + {ISLEEP})/3600
+Cwld  wh_load 0 1
+Rwld  wh_load 0 1G
+
+.model D1N5818 D(Is=31.7u Rs=0.051 N=1.373 Eg=0.69 Xti=2)
+.model D1N5817 D(Is=31.7u Rs=0.051 N=1.373 Eg=0.69 Xti=2)
+.model DLED    D(Is=8e-19 N=2 Rs=5)
+.model DIDEAL  D(Is=1e-6 N=0.02)
+.model DCL     D(Is=1e-9 N=0.02)
+
+.ic V(soc)={SOC0} V(di)=0 V(wh_in)=0 V(wh_load)=0
+.options method=gear
+.options plotwinsize=0
+.tran 20 345600 0 20
+.end

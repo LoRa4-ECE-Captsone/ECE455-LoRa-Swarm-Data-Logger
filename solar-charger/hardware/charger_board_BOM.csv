@@ -1,0 +1,19 @@
+Ref,Part,Key ratings,Qty,Purpose,Notes
+PV1,ECO-WORTHY 10 W 12 V solar trickle charger panel,"Voc 22.41 V, Isc 0.61 A, Vmp 17.9 V, Imp 0.56 A",1,Energy source,Use the SAE alligator-clip lead. Do not use the OBD plug.
+BT1,Interstate SLA0955 sealed lead-acid (AGM) battery,"6 V, 10 Ah, float 6.75 to 6.90 V, cycle 7.20 to 7.50 V, max charge 3.0 A",1,Energy storage,F1 tabs (0.187 in spade connectors).
+U1,LM2596 adjustable buck converter module,"Input up to 40 V, adjustable output, on-board 100 uF 35 V input and output capacitors, 47 uH inductor, SS34 diode, 10k trimpot",1,Steps the panel voltage down to the battery float voltage,Set to 6.9 V measured at J2 with no battery connected.
+D1,1N5818 Schottky diode,"1 A, 30 V",1,Stops the battery discharging into the dark panel,Band toward U1 IN+. A 1N5817 (20 V) is not enough here.
+D2,1N5817 Schottky diode,"1 A, 20 V",1,Stops the battery back-feeding the module at night,Band toward the fuse.
+F1,Fuse with inline holder,2 A,1,Protects the wiring if the battery output is shorted,In the BATT + lead close to the battery.
+D3,5 mm LED,"20 mA max, any colour",1,Panel-active indicator,Long leg to R1.
+R1,Resistor,"2.2 kohm, 1/4 W",1,LED current limit (about 7 mA at 18 V),Do not use 330 ohm.
+R2,Resistor,"10 kohm, 1/4 W",1,Sense divider top (in series with R3),R2 + R3 = 20 kohm.
+R3,Resistor,"10 kohm, 1/4 W",1,Sense divider top (in series with R2),
+R4,Resistor,"10 kohm, 1/4 W",1,Sense divider bottom,Tap = Vbat / 3.
+J1,2-position screw terminal,5.08 mm pitch,1,PANEL IN,Label + and -.
+J2,2-position screw terminal,5.08 mm pitch,1,BATT OUT,Label + and -.
+-,ElectroCookie solderable perfboard,Breadboard-style strips,2,Two-tier board stack,Edge rails on opposite sides are not joined.
+-,Standoffs and screws,,4,Stack the two boards,
+-,Hook-up wire,"18 AWG red and black, 22 AWG jumpers",,Power leads and jumpers,
+-,Spade connectors,0.187 in female,2,Battery tabs,
+-,Heat shrink,,,Insulate splices and the fuse holder,
